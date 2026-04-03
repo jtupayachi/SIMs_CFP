@@ -1,0 +1,460 @@
+% ============================================================
+%  5-Page Full Proposal – Sandia National Laboratories (SNL)
+%  "AI/ML Analysis of In Situ Liquid SIMS and Liquid SEM:
+%   Toward Viscosity and Rheological Models of Aluminate Slurries"
+%  PI: Xiao-Ying Yu, Oak Ridge National Laboratory
+%  Collaborating Institution: Sandia National Laboratories
+%  Date: April 2026
+% ============================================================
+
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{geometry}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\usepackage{microtype}
+\usepackage{setspace}
+\usepackage{enumitem}
+
+\geometry{margin=0.75in}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.40em}
+\singlespacing
+
+%% Compact section spacing
+\usepackage{titlesec}
+\titlespacing*{\section}{0pt}{0.8em}{0.3em}
+\titlespacing*{\subsection}{0pt}{0.6em}{0.2em}
+\titlespacing*{\paragraph}{0pt}{0.4em}{0.4em}
+
+\title{\textbf{Using AI/ML to Improve Fundamental Understanding of Aluminum
+Chemistry and Interactions of Aluminate Anions for In-Tank and At-Tank
+Pretreatment of Hanford Tank High-Level Waste (HLW) Sludge:\\
+Viscosity, Rheology, and In Situ Liquid SIMS/SEM Data Analysis}\\[0.3em]
+{\normalsize Full Proposal to Sandia National Laboratories (SNL)    DOE-EM Priority 5}}
+\author{Xiao-Ying Yu (PI) \and Collaborators, Oak Ridge National Laboratory}
+\date{April 2026}
+
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+\small
+
+%                       
+\begin{abstract}
+Predicting and controlling the flow behavior of Hanford High-Level
+Waste (HLW) aluminate slurries requires a molecular-to-mesoscale
+understanding that bridges chemical speciation, particle morphology,
+and bulk rheology.  We propose leveraging \textit{in situ} liquid
+secondary ion mass spectrometry (ToF-SIMS) and \textit{in situ} liquid
+scanning electron microscopy (SEM) — acquired across a range of pH and
+ionic strength conditions with boehmite ($\gamma$-AlOOH) and gibbsite
+(Al(OH)$_{3}$) as model systems — together with modern AI/ML methods
+to extract spatially resolved chemical and structural information.
+This information will feed directly into viscosity and hydrodynamic/
+rheological models for particle settling and slurry deformation.
+A staged AI/ML pipeline — from U-Net particle segmentation and
+non-negative matrix factorisation (NMF) of spectra, through
+self-supervised masked autoencoders and cross-modal contrastive
+learning, to physics-informed fine-tuning constrained by
+Krieger  Dougherty and Bingham models — extracts multimodal features
+at scales inaccessible to conventional multivariate analysis.
+The outcomes support DOE-EM Priority 5: ``Improved understanding of
+aluminum chemistry to optimize sludge processing.''
+\end{abstract}
+
+%                       
+\section*{1.\ Motivation and Problem Statement}
+
+The U.S. DOE Hanford Site in Washington State stores 177 underground
+tanks containing 56 million gallons of mixed radioactive and chemical
+waste from decades of plutonium extraction~\cite{Peterson2018}.
+The projected remediation cost exceeds \$110B — representing the third
+largest federal liability — and deployment of treatment processes has
+been delayed repeatedly owing to incomplete fundamental understanding
+of the chemistry, phase composition, and rheology of the wastes.
+Hanford tank waste contains up to $\sim$10  14~M NaOH and concentrated
+aluminate (Al(OH)$_4^-$) species; the dominant solid Al phases are
+boehmite ($\gamma$-AlOOH) and gibbsite (Al(OH)$_3$), together with
+dawsonite, cancrinite, iron (hydr)oxides, and uranium
+oxides~\cite{Peterson2018, Gephart1998}.  A critical challenge is
+that \textbf{boehmite in tank waste dissolves 40 times more slowly
+than predicted from surface-normalized rates}~\cite{Peterson2018},
+creating a bottleneck for aluminum removal prior to vitrification to
+meet glass-durability specifications.
+
+The viscosity and yield-stress behavior of these slurries control
+mixing efficiency, transfer pump performance, and leaching kinetics
+during pretreatment.  Tank waste slurries span a continuum from thin,
+water-like ($\sim$1~mPa$\cdot$s) suspensions to thick pastes
+($>$100~mPa$\cdot$s)~\cite{Peterson2018, Wells2011}, and exhibit both
+Newtonian and non-Newtonian rheology, with the latter described by
+Bingham-plastic, Casson, or Power-Law constitutive
+models~\cite{Peterson2018}.  Critically, \textbf{no general
+correlation currently predicts Hanford sludge and saltcake slurry
+rheology}; the Bingham-plastic yield stress is better correlated with
+the fraction of particles smaller than $\sim$5~$\mu$m than with
+median particle size~\cite{Chun2011}.  Existing empirical models
+based on \textit{ex situ} experiments have not effectively predicted
+process performance~\cite{Peterson2018}.
+
+Despite their importance, the microscale physicochemical determinants
+of slurry rheology — the interplay between dissolved aluminate
+speciation, surface charge, particle aggregation state, and volume
+fraction — remain poorly constrained because no \textit{in situ} probe
+has previously connected molecular-level chemistry to particle-scale
+structure in real time under relevant caustic conditions.  Traditional
+approaches reduce ToF-SIMS and SEM datasets using Principal Component
+Analysis (PCA), which assumes linear relationships among features and
+emphasizes variance rather than chemically meaningful
+structure.  PCA misses non-linear cross-modal
+correlations — for example, the coupling between local
+Al(OH)$_4^-$ concentration (from SIMS) and interparticle spacing
+(from SEM) — that are essential for building predictive rheological
+models.  This proposal closes that gap by combining \textit{in situ}
+chemical imaging with a state-of-the-art deep learning framework and
+rigorous rheological modelling.
+
+%                       
+\section*{2.\ Viscosity and Rheology of Aluminate Slurries}
+
+\subsection*{2a.\ Solution Viscosity}
+
+The supernate fraction behaves as a Newtonian fluid.  The best
+empirical correlation for its viscosity is~\cite{Peterson2018}:
+\begin{equation}
+  \mu_L = \exp\!\left[aq + b(\rho_L\!-\!1) + \frac{c(\rho_L\!-\!1)+d}{T}\right],
+  \;\; q = \max(\rho_L \!-\! 1,\, 0),
+  \label{eq:muL}
+\end{equation}
+with $a\!=\!5.29$, $b\!=\!-18.29$, $c\!=\!7103.79$, $d\!=\!54.36$,
+$\mu_L$ in mPa$\cdot$s, $\rho_L$ in g\,mL$^{-1}$, and $T$ in K.
+Eq.~\eqref{eq:muL} fails at high viscosities where precipitation
+dominates~\cite{Peterson2018}.  At pH\,$>$\,12 the dominant Al(III)
+species is the tetrahedral aluminate Al(OH)$_4^-$, whose hydration,
+Na$^+$ ion pairing, and long-range Coulombic interactions raise
+$\mu_L$ well beyond Debye  H\"uckel predictions~\cite{Sipos2009,
+Sipos2000}.  In situ liquid SIMS resolves the \textit{spatial}
+distribution of Al(OH)$_4^-$, Na$^+$, and OH$^-$ at the solid  liquid
+interface, providing local ionic concentrations that feed directly
+into Eq.~\eqref{eq:muL}.
+
+\subsection*{2b.\ Suspension Rheology}
+
+Hanford sludge slurries are non-Newtonian, with Bingham yield stresses
+spanning orders of magnitude~\cite{Peterson2018, Wells2011}.  Chun et
+al.~\cite{Chun2011} showed that yield stress correlates with the
+\textit{mass fraction of particles $<$5\,$\mu$m} rather than median
+diameter, highlighting nanoparticle interactions.  The
+Krieger  Dougherty (K-D) model captures concentrated-suspension
+viscosity~\cite{Krieger1959}:
+\begin{equation}
+  \frac{\eta}{\eta_0}
+    = \left(1 - \frac{\phi}{\phi_m}\right)^{\!-[\eta]\phi_m},
+  \label{eq:KD}
+\end{equation}
+where $\phi_m\!\approx\!0.64$ (random close packing) and
+$[\eta]\!=\!2.5$ (hard spheres).  Mueller et al.~\cite{Mueller2010}
+extended K-D to polydisperse, non-spherical systems relevant to
+platelet-shaped boehmite.  Dense slurries additionally exhibit
+yield stress.
+\begin{equation}
+  \tau = \tau_y + K\,\dot{\gamma}^{\,n},\quad \tau>\tau_y,
+  \label{eq:HB}
+\end{equation}
+where $\tau_y$ is the yield stress, $K$ the consistency index, and
+$n\!<\!1$ the shear-thinning exponent.
+
+At Hanford ionic strengths ($I\!>\!1$\,M) classical DLVO theory breaks
+down: the compressed double layer mutes electrostatic stabilisation
+and amplifies non-DLVO forces~\cite{Peterson2018, Brown1999}.  Hence
+interfacial water structure — probed by liquid SIMS through cluster
+ions (H$_3$O$^+$, Na$^+$(H$_2$O)$_n$) — must be treated explicitly.
+
+\subsection*{2c.\ From \textit{In Situ} Imaging to Rheological Models}
+
+The key innovation is the \textbf{quantitative link} between
+SIMS/SEM observables and the macroscopic parameters of
+Eqs.~\eqref{eq:KD}  \eqref{eq:HB}:
+\begin{itemize}[leftmargin=1.2em, itemsep=1pt]
+  \item \textbf{Liquid SIMS} $\rightarrow$ local ion concentrations
+    $\rightarrow$ solvent viscosity $\eta_0$ and surface-potential
+    proxy $\rightarrow$ $\tau_y$ estimates.
+  \item \textbf{Liquid SEM} $\rightarrow$ PSD, aspect ratio,
+    interparticle distance $d_{ij}$ $\rightarrow$
+    $\phi_{\text{eff}}$, $\phi_m$ $\rightarrow$ K-D viscosity.
+  \item \textbf{Multimodal AI/ML} $\rightarrow$ co-registered
+    SIMS\,+\,SEM features $\rightarrow$ predicted $\eta_{\text{eff}}$
+    and $\tau_y$ maps at the particle-cluster scale.
+  \item \textbf{Stokes settling:} $v_s = 2r^2(\rho_p\!-\!\rho_f)g\,/\,(9\eta_{\text{eff}})$,
+    integrated over the measured PSD for sedimentation flux.
+\end{itemize}
+
+%                       
+\section*{3.\ In Situ Chemical Imaging: Liquid SIMS and Liquid SEM}
+
+Peterson et al.~\cite{Peterson2018} identify the move from
+\textit{ex situ} (dried, vacuum) to \textit{in situ} characterisation
+as the central next-generation challenge for Hanford science: existing
+SEM/TEM data may contain artifacts (e.g., uranium peroxide
+nanoclusters collapse to U$_3$O$_8$ under the beam).  Conroy et
+al.~\cite{Conroy2017} used liquid-cell electron microscopy (LCEM) to
+show that boehmite delaminates and dissolves in real time whereas
+gibbsite and Fe-doped boehmite are stable — differences governed by
+interlayer hydrogen bonding rather than bulk solubility.
+
+The SALVI cell enables ToF-SIMS analysis of liquids, preserving the
+native solid  liquid interface; complementary liquid SEM
+with electrochemical cells captures particle dynamics under caustic
+conditions.  These platforms have been applied to
+boehmite and gibbsite over pH 8  14 and ionic strength 0.01  5\,M
+NaCl.  ToF-SIMS yields 2D chemical images resolving Al(OH)$_4^-$,
+AlO$_2^-$, Na$^+$ clusters, and water-ion clusters at sub-$\mu$m
+resolution, directly addressing the Al  Cr co-association puzzle
+(Cr concentrated on boehmite edges inhibits
+dissolution~\cite{Peterson2018}).  In situ liquid SEM resolves
+aggregation state, aspect ratios, and coagulation dynamics, consistent
+with PSD data summarised by Wells et al.~\cite{Wells2011}.  The
+combined data — spectral image stacks
+($X_{mz}\!\in\!\mathbb{R}^{T\times I}$), SE image sequences
+($X_{\text{SEM}}\!\in\!\mathbb{R}^{H\times W\times C}$), and EDX maps
+($X_{\text{EDX}}\!\in\!\mathbb{R}^{H\times W\times E}$) — motivates
+the AI/ML framework of Section~4.
+
+%                       
+\section*{4.\ AI/ML Framework: A Staged, Physics-Informed Pipeline}
+
+A realistic AI/ML strategy for in situ SIMS/SEM data must account for
+the moderate dataset sizes typical of advanced characterisation
+(hundreds to low-thousands of image stacks per condition, not
+millions).  Rather than relying on a single monolithic architecture, we
+propose a \textbf{staged pipeline} that progressively increases model
+complexity as data volume and understanding grow.
+
+\subsection*{Stage 1   Feature Extraction and Classical ML Baselines}
+
+Each modality is first processed with established, interpretable
+methods.
+\textbf{SIMS spectral images:} NMF~\cite{Lee1999} decomposes $m/z$
+stacks into chemically meaningful component maps.
+\textbf{SEM micrographs:} A U-Net~\cite{Ronneberger2015} fine-tuned on
+microscopy data segments particles, yielding PSD, $d_{ij}$, aspect
+ratios, and $\phi_{\text{eff}}$.
+\textbf{EDX maps:} Normalised and registered to SEM via SIFT
+alignment~\cite{Lowe2004}.
+XGBoost and random forests then predict rheological
+parameters ($\eta_{\text{eff}}$, $\tau_y$) from tabulated features
+(PSD percentiles, $\phi$, NMF intensities, pH, $I$), establishing
+interpretable baselines before deep learning.
+
+\subsection*{Stage 2   Self-Supervised Pretraining}
+
+Most SIMS/SEM stacks lack paired rheometry.  We exploit unlabelled
+data with: (i) a \textbf{masked autoencoder (MAE)}
+(75\% patch mask ratio) that reconstructs missing regions of SIMS
+and SEM images, learning spatial/spectral features without labels;
+and (ii) \textbf{cross-modal contrastive learning} using InfoNCE
+loss~\cite{Oord2018}:
+\begin{equation}
+  \mathcal{L}_{\text{NCE}} = -\log
+    \frac{\exp(\text{sim}(z_i^{\text{SIMS}},\, z_i^{\text{SEM}})/\tau)}
+         {\textstyle\sum_{j=1}^{B}
+          \exp(\text{sim}(z_i^{\text{SIMS}},\, z_j^{\text{SEM}})/\tau)},
+\end{equation}
+which aligns co-located SIMS chemistry and SEM morphology embeddings,
+directly encoding the speciation  morphology coupling central to
+rheological prediction.
+
+\subsection*{Stage 3   Physics-Informed Fine-Tuning}
+
+The pretrained encoder is fine-tuned on the labelled subset with a
+composite loss:
+\begin{equation}
+  \mathcal{L} =
+    \lambda_{\text{data}}\,\bigl\|\hat{\eta} - \eta_{\text{obs}}\bigr\|_2^2
+    + \lambda_{\text{phys}}\,\bigl\|\hat{\eta} -
+        \eta_{\text{K\text{-}D}}(\hat{\phi})\bigr\|_2^2
+    + \lambda_{\text{spec}}\,\bigl\|\hat{X} - X_{\text{clean}}\bigr\|_1.
+  \label{eq:loss}
+\end{equation}
+The physics term passes the predicted $\hat{\phi}$ through K-D
+(Eq.~\ref{eq:KD}) and requires consistency with the direct $\hat{\eta}$
+prediction, enforcing suspension mechanics even with sparse labels.
+Additional constraints — non-negativity of $\phi$, $\eta$;
+monotonicity; Bingham yield-stress bounds — are imposed via penalty
+terms~\cite{Raissi2019}, essential for generalisation across Hanford
+pH/ionic-strength conditions.
+
+%                       
+\section*{5.\ Research Tasks}
+
+\paragraph{Task 1 — Multivariate Analysis.}
+PCA of SIMS/SEM data identifies principal chemical and morphological
+trends vs.\ pH and $I$.  PCA scores are correlated with K-D viscosity
+predictions from SEM-measured $\phi$ and available rheometry.
+Interparticle distance analysis; ImageJ segmentation
+with MATLAB \texttt{knnsearch} extracts nearest-neighbour
+distances~\cite{Yao2020}.
+
+\paragraph{Task 2 — AI/ML Pipeline.}
+Stage~1 establishes baselines (NMF, U-Net, XGBoost).
+Stage~2 pretrains MAE and contrastive
+model~\cite{Oord2018} on unlabelled data.
+Stage~3 fine-tunes with physics-informed constraints
+(Eq.~\ref{eq:loss}), predicting $\eta_{\text{eff}}$ and $\tau_y$
+maps at $\sim$500\,nm  5\,$\mu$m pixel$^{-1}$ resolution.
+
+\paragraph{Task 3 — Rheological Model.}
+PSD and $d_{ij}$ statistics feed the Meacham liquid viscosity
+(Eq.~\ref{eq:muL})~\cite{Peterson2018, Meacham2012}, K-D
+(Eq.~\ref{eq:KD}), and Herschel  Bulkley (Eq.~\ref{eq:HB}) models.
+Because Chun et al.~\cite{Chun2011} show $\tau_y$ correlates with
+the fine-particle fraction ($<$5\,$\mu$m), SEM-derived fines are a
+critical input.  Stokes settling integrated over the PSD (Wells et
+al.~\cite{Wells2011} methodology) yields a
+\textbf{particle-size  dependent settling model} for
+boehmite/gibbsite — the first parameterised from in situ multimodal
+imaging under caustic conditions~\cite{Peterson2018}.
+
+%                       
+\section*{6.\ Expected Outcomes and Impact}
+
+\begin{itemize}[leftmargin=1.2em, itemsep=1pt]
+  \item \textbf{First in situ multimodal dataset} co-registering Al
+    speciation (SIMS) with particle morphology (SEM/EDX) vs.\ pH and
+    $I$~\cite{Peterson2018}.
+  \item Interfacial SIMS data clarifying Al  Cr co-association
+    inhibiting boehmite dissolution by $\sim$40$\times$.
+  \item Validated K-D and Herschel  Bulkley models from microscale
+    imaging, benchmarked against Wells et al.~\cite{Wells2011}.
+  \item Physics-informed encoder predicting $\eta_{\text{eff}}$ and
+    $\tau_y$ from chemical images without bulk rheometry~\cite{Peterson2018}.
+  \item Particle-size  dependent settling model for
+    boehmite/gibbsite in caustic aluminate solutions.
+  \item Open datasets and code for the EM waste science community.
+\end{itemize}
+
+This work advances DOE-EM Priority~5 (``Improved understanding of
+aluminum chemistry to optimize sludge processing'') and provides SNL
+with physics-informed rheological tools applicable to broader
+non-Newtonian waste characterisation~\cite{Peterson2018}.
+
+%                       
+\small
+\begin{thebibliography}{99}
+
+
+\bibitem{Lee1999}
+D.~D.~Lee, H.~S.~Seung,
+``Learning the parts of objects by non-negative matrix factorization,''
+\textit{Nature} \textbf{401}, 788  791 (1999).
+DOI: doi.org/10.1038/44565
+
+\bibitem{Ronneberger2015}
+O.~Ronneberger, P.~Fischer, T.~Brox,
+``U-Net: Convolutional networks for biomedical image segmentation,''
+\textit{MICCAI}, Springer LNCS \textbf{9351}, 234  241 (2015).
+DOI: doi.org/10.48550/arXiv.1505.04597
+
+\bibitem{Lowe2004}
+D.~G.~Lowe,
+``Distinctive image features from scale-invariant keypoints,''
+\textit{Int. J. Comput. Vision} \textbf{60}, 91  110 (2004).
+DOI: doi.org/10.1023/B:VISI.0000029664.99615.94
+
+\bibitem{Oord2018}
+A.~van~den~Oord, Y.~Li, O.~Vinyals,
+``Representation learning with contrastive predictive coding,''
+\textit{arXiv:1807.03748} (2018).
+DOI: doi.org/10.48550/arXiv.1807.03748
+
+\bibitem{Raissi2019}
+M.~Raissi, P.~Perdikaris, G.~E.~Karniadakis,
+``Physics-informed neural networks: A deep learning framework for
+solving forward and inverse problems involving nonlinear partial
+differential equations,''
+\textit{J. Comput. Phys.} \textbf{378}, 686  707 (2019).
+DOI: doi.org/10.1016/j.jcp.2018.10.045
+
+\bibitem{Krieger1959}
+I.~M.~Krieger, T.~J.~Dougherty,
+``A mechanism for non-Newtonian flow in suspensions of rigid spheres,''
+\textit{Trans. Soc. Rheol.} \textbf{3}, 137  152 (1959).
+DOI: doi.org/10.1122/1.548848
+
+\bibitem{Mueller2010}
+S.~Mueller, E.~W.~Llewellin, H.~M.~Mader,
+``The rheology of suspensions of solid particles,''
+\textit{Proc. R. Soc. A} \textbf{466}, 1201  1228 (2010).
+DOI: doi.org/10.1098/rspa.2009.0445
+
+
+\bibitem{Sipos2000}
+P.~Sipos, G.~Hefter, P.~M.~May,
+``Viscosities and densities of highly concentrated aqueous
+MOH solutions (M\,=\,Na, K, Li, Cs, (CH$_3$)$_4$N) at 25\,°C,''
+\textit{J. Chem. Eng. Data} \textbf{45}, 613  617 (2000).
+
+\bibitem{Sipos2009}
+P.~Sipos,
+``The structure of Al(III) in strongly alkaline aluminate solutions
+  A review,''
+\textit{J. Mol. Liq.} \textbf{146}, 1  14 (2009).
+
+\bibitem{Brown1999}
+G.~E.~Brown~Jr., V.~E.~Henrich, W.~H.~Casey \textit{et al.},
+``Metal oxide surfaces and their interactions with aqueous solutions
+and microbial organisms,''
+\textit{Chem. Rev.} \textbf{99}, 77  174 (1999).
+
+\bibitem{Peterson2018}
+R.~A.~Peterson, E.~C.~Buck, J.~Chun, R.~C.~Daniel, D.~L.~Herting,
+E.~S.~Ilton, G.~J.~Lumetta, S.~B.~Clark,
+``Review of the Scientific Understanding of Radioactive Waste at
+the U.S.~DOE Hanford Site,''
+\textit{Environ. Sci. Technol.} \textbf{52}, 381  396 (2018).
+DOI: 10.1021/acs.est.7b04077.
+
+\bibitem{Wells2011}
+B.~E.~Wells, D.~E.~Kurath, L.~A.~MaHoney, Y.~Onishi, J.~L.~Huckaby,
+S.~K.~Cooley, C.~A.~Burns, E.~C.~Buck, J.~M.~Tingey,
+R.~C.~Daniel, K.~K.~Anderson,
+\textit{Hanford Waste Physical and Rheological Properties: Data and
+Gaps}, PNNL-20646.
+Pacific Northwest National Laboratory: Richland, WA (2011).
+\url{https://www.pnnl.gov/main/publications/external/technical_reports/PNNL-20646.pdf}
+
+\bibitem{Chun2011}
+J.~Chun, T.~Oh, M.~Luna, M.~J.~Schweiger,
+``Effect of particle size distribution on slurry rheology:
+nuclear waste simulant slurries,''
+\textit{Colloids Surf. A} \textbf{384}, 304  310 (2011).
+DOI: doi.org/10.1016/j.colsurfa.2011.04.003
+
+
+
+\bibitem{Conroy2017}
+M.~Conroy, J.~A.~Soltis, R.~S.~Wittman, F.~N.~Smith,
+S.~Chatterjee, X.~Zhang, E.~S.~Ilton, E.~C.~Buck,
+``Importance of interlayer H~bonding structure to the stability
+of layered minerals,''
+\textit{Sci. Rep.} \textbf{7}, 13274 (2017).
+DOI: doi.org/10.1038/s41598-017-13452-7
+
+\bibitem{Gephart1998}
+R.~E.~Gephart, R.~E.~Lundgren,
+\textit{Hanford Tank Cleanup: A Guide to Understanding the
+Technical Issues}.
+Pacific Northwest National Laboratory, Richland, WA (1998).
+DOI: doi.org/10.2172/195769
+
+
+
+
+
+
+\end{thebibliography}
+
+\end{document}

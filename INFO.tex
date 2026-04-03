@@ -1,0 +1,209 @@
+% \documentclass[11pt,a4paper]{article}
+
+% % Minimal packages (keep technical math + links; omit results/figures/tables)
+% \usepackage[utf8]{inputenc}
+% \usepackage[T1]{fontenc}
+% \usepackage{amsmath,amssymb}
+% \usepackage{geometry}
+% \usepackage{hyperref}
+
+% \geometry{margin=0.75in}
+% \setlength{\parindent}{0pt}
+% \setlength{\parskip}{0.35em}
+
+% \title{\textbf{Vision Transformer Encoder Decoder for Multimodal Chromatographic Analysis}\\
+% \large A Technical White Paper (Method-Only, No Reported Results)}
+% \date{December 19, 2025}
+
+% \begin{document}
+% \maketitle
+% \small
+
+% \begin{abstract}
+% Chromatographic workflows typically reduce high-dimensional measurements to a small set of hand-crafted peak features and linear projections, which can discard non-linear dependencies across retention time, detector channels, spectra, and correlative microscopy/composition measurements. This white paper specifies a method-only deep learning framework that treats chromatography and complementary modalities (e.g., SEM imagery and EDX elemental maps) as heterogeneous tensors, fuses them with a Vision Transformer (ViT) encoder, and uses decoder heads for denoising, deconvolution, alignment, and cross-modal reconstruction. The focus is the technical design (tokenization, architecture, objectives, and evaluation protocol) without performance claims.
+% \end{abstract}
+
+% \section*{Problem and Approach}
+% A chromatographic run is represented as a multi-channel sequence $X_{\text{chrom}}\in\mathbb{R}^{T\times I}$ (time by detector channels), optionally augmented with spectra $X_{\text{spec}}\in\mathbb{R}^{T\times \lambda}$ and correlative modalities such as SEM images $X_{\text{SEM}}\in\mathbb{R}^{H\times W\times C}$ and EDX maps $X_{\text{EDX}}\in\mathbb{R}^{H\times W\times E}$. The goal is a shared latent representation that preserves (i) long-range temporal context (baseline drift, co-elution), (ii) cross-channel/spectral coupling, and (iii) morphology composition signal correlations when available.
+
+% \section*{Multimodal Tokenization and ViT Encoder}
+% Each modality $X_m$ is partitioned into patches/windows and embedded into a common width $d$. Let $\Pi_m(\cdot)$ yield $N_m$ patches (1D windows for sequences, 2D patches for images):
+% \begin{equation}
+% P_m=\Pi_m(X_m)\in\mathbb{R}^{N_m\times D_m},\qquad
+% E_m=P_m W_m + b_m \in \mathbb{R}^{N_m\times d}.
+% \end{equation}
+% Tokens are concatenated across modalities and augmented with learnable positional embeddings $P^{(m)}_{\text{pos}}$ and a modality embedding $u_m$:
+% \begin{equation}
+% Z_0=\big[\,E_1+P^{(1)}_{\text{pos}}+u_1;\;\dots;\;E_M+P^{(M)}_{\text{pos}}+u_M\,\big]\in\mathbb{R}^{N\times d}.
+% \end{equation}
+% A standard pre-norm transformer stack produces $Z_L$ via multi-head self-attention (MSA) and MLP blocks. For attention:
+% \begin{equation}
+% \text{MSA}(Z)=\text{Concat}(\text{head}_1,\dots,\text{head}_h)W^O,\quad
+% \text{head}_i=\text{Softmax}\!\left(\frac{Q_i K_i^\top}{\sqrt{d_k}}\right)V_i.
+% \end{equation}
+% This enables any chromatographic token to attend to any spectral/SEM/EDX token, supporting global context and cross-modal fusion without requiring hand-designed alignment features.
+
+% \section*{Decoder Heads (Task Interfaces)}
+% A single encoder supports multiple heads $g_\phi^{(k)}(Z_L)$: (1) \textit{denoising} (reconstruct clean chromatograms from corrupted inputs), (2) \textit{deconvolution} (predict component signals or constrained mixture coefficients with non-negativity/sparsity), (3) \textit{alignment} (predict a smooth warping field $w(t)$ for run-to-run synchronization), and (4) \textit{cross-modal reconstruction} (predict SEM/EDX summaries or embeddings from chromatographic inputs and/or vice versa). Missing modalities are handled with token masking and modality dropout during training.
+
+% \section*{Training Objective (No Scores Reported)}
+% Training combines reconstruction, cross-modal alignment, and structure-aware regularization:
+% \begin{equation}
+% \mathcal{L}=
+% \lambda_{\text{recon}}\|Y-\hat{Y}\|_1+
+% \lambda_{\text{contrast}}\mathcal{L}_{\text{InfoNCE}}+
+% \lambda_{\text{struct}}\mathcal{L}_{\text{phys}},
+% \end{equation}
+% where $\mathcal{L}_{\text{InfoNCE}}$ aligns paired modality embeddings with cosine similarity and temperature $\tau$, and $\mathcal{L}_{\text{phys}}$ encodes domain constraints (e.g., non-negativity of intensities, smoothness/monotonicity of $w(t)$, sparsity of deconvolution coefficients). Optimization uses AdamW with cosine learning-rate scheduling; gradient accumulation and dropout/stochastic depth are used for stability under large token counts.
+
+% \section*{Evaluation Protocol (Definitions Only)}
+% Future benchmarking can report reconstruction error (MAE/MSE), image-like similarity (PSNR/SSIM) when applicable, peak detection precision/recall/$F_1$ when labels exist, and alignment quality as residual retention-time dispersion across replicates. To avoid leakage, splits should be grouped by station/instrument/time window so correlated runs do not span train/test.
+
+% \section*{Limitations}
+% Transformers are data- and compute-intensive; practical deployments benefit from self-supervised pretraining, careful preprocessing/logging, and explicit handling of systematic missing modalities. Attention maps can aid qualitative inspection but are not sufficient as causal explanations; structured decoders and constraint losses improve interpretability.
+
+% \end{document}
+
+\documentclass[11pt,a4paper]{article}
+
+% Minimal packages (keep technical math + links; omit results/figures/tables)
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{geometry}
+\usepackage{hyperref}
+
+\geometry{margin=0.75in}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.30em}
+
+\title{\textbf{Vision Transformer Encoder Decoder in  Multimodal Chemical Imaging for Improved Understanding of Interactions of Aluminate Anions}\\
+ }
+\date{December 20, 2025}
+
+\begin{document}
+\maketitle
+\small
+
+\begin{abstract}
+Multimodal chemical imaging, such as mass spectral imaging and electron microscopy imaging, workflows typically reduce high-dimensional measurements to hand-crafted peak features and linear projections (e.g., PCA), discarding non-linear dependencies across analysis time, detector channels, spectra, and correlative microscopy/composition measurements. We present a deep learning framework that treats mass spectral imaging, specifically time-of-flight secondary ion mass spectrometry (ToF-SIMS) and complementary modalities (e.g., scanning electron microscopy (SEM) secondary electron (SE) imaging, EDX elemental maps, spectra) as heterogeneous input tensors. We will use a Vision Transformer (ViT) encoder to fuse these modalities into a shared latent space via patch embedding and self-attention, and task-specific decoder heads perform reconstruction-based semi-supervised learning (denoising, de-convolution, alignment, cross-modal prediction).
+\end{abstract}
+
+\section*{Motivation and Problem Statement}
+
+Classical spectral analysis, including mass spectra and EDX spectra, infers compound identity and quantity from peak shape, retention time, energy level, and detector intensity via expert review and instrument-specific heuristics. This approach becomes brittle under co-elution (overlapping peaks that admit no unique decomposition), baseline drift (time-varying background), run-to-run misalignment, and weak signals near detection limits. When complementary microscopy, spectroscopy measurements of molecular and elemental composition are available, they are typically analyzed in isolation, missing correlations that could disambiguate compounds and improve sensitivity.
+
+Multivariate analysis, particularly Principal Component Analysis (PCA), an unsupervised learning approach, is commonly used for dimensionality reduction in SIMS data analysis due to its ability to partially address the big data challenge inherent of SIMS parallel data collection; however, this approach has several shortcomings. PCA assumes linear relationships among features and emphasizes variance rather than chemically meaningful structure, which can obscure low-intensity or overlapping peaks. It also fails to explicitly model temporal dynamics or cross-modal interactions, limiting its ability to capture co-elution, baseline drift, or correlations among peaks and potentially miss underlying relationships of 2D imaging and 3D voxel data with higher complexity. 
+
+We propose redefining the problem as representation learning over multimodal tensors. A mass spectral run is represented as 
+\(X_{\text{mz}}\in\mathbb{R}^{T\times I}\) (time points by detector channels), optionally augmented with spectra 
+\(X_{\text{spec}}\in\mathbb{R}^{T\times \lambda}\) (by tof or energy), SEM images 
+\(X_{\text{SEM}}\in\mathbb{R}^{H\times W\times C_{\text{SEM}}}\), and EDX elemental maps 
+\(X_{\text{EDX}}\in\mathbb{R}^{H\times W\times E}\). The goal is a shared latent representation that 
+(i) preserves long-range temporal context (for baseline correction and co-elution resolution), 
+(ii) captures cross-channel/spectral coupling (detector redundancy, spectral signatures), and 
+(iii) encodes morphology–composition–signal correlations. Vision Transformers enable this via global self-attention over all input tokens, without hand-designed alignment or feature engineering.
+
+
+% Classical chromatographic analysis infers compound identity and quantity from peak shape, retention time, and detector intensity via expert review and instrument-specific heuristics. This approach becomes brittle under co-elution (overlapping peaks that admit no unique decomposition), baseline drift (time-varying background), run-to-run misalignment, and weak signals near detection limits. When complementary measurements (microscopy, spectroscopy, elemental composition) are available, they are typically analyzed in isolation, missing correlations that could disambiguate compounds and improve sensitivity.
+
+% We propose reframing the problem as representation learning over multimodal tensors. A chromatographic run is represented as $X_{\text{chrom}}\in\mathbb{R}^{T\times I}$ (time points by detector channels), optionally augmented with spectra $X_{\text{spec}}\in\mathbb{R}^{T\times \lambda}$ (time by wavelength), SEM images $X_{\text{SEM}}\in\mathbb{R}^{H\times W\times C_{\text{SEM}}}$, and EDX elemental maps $X_{\text{EDX}}\in\mathbb{R}^{H\times W\times E}$. The goal is a shared latent representation that (i) preserves long-range temporal context (for baseline correction and co-elution resolution), (ii) captures cross-channel/spectral coupling (detector redundancy, spectral signatures), and (iii) encodes morphology composition signal correlations. Vision Transformers enable this via global self-attention over all input tokens, without hand-designed alignment or feature engineering.
+
+\section*{Multimodal Tokenization and Positional Encoding}
+
+A key design principle is converting heterogeneous tensors into token sequences while respecting their native geometry. For modality $m$, a patchification operator $\Pi_m$ partitions the input into $N_m$ patches (1D windows for sequences, 2D spatial patches for images, 3D volumetric voxels if needed). Each patch is flattened to a vector of dimension $D_m$ (e.g., $D_m = P_m^2 C_m$ for 2D, $D_m = P_m C_m$ for 1D):
+\begin{equation}
+P_m = \Pi_m(X_m) \in \mathbb{R}^{N_m \times D_m}.
+\end{equation}
+A learned linear projection embeds patches into the shared model width $d$:
+\begin{equation}
+E_m = P_m W_m + b_m \in \mathbb{R}^{N_m \times d},
+\end{equation}
+where $W_m \in \mathbb{R}^{D_m \times d}$ and $b_m \in \mathbb{R}^d$ are modality-specific parameters. This design is intentionally modality-agnostic; the only tunable choice is the patch size $P_m$ (e.g., $P=16$ pixels for 2D images, $P=32$ time points for 1D sequences).
+
+Spatial/temporal coordinates are preserved via learnable positional embeddings. For each modality, a position matrix $P^{(m)}_{\text{pos}} \in \mathbb{R}^{N_m \times d}$ encodes absolute positions (or alternatively, learnable relative position biases are added in the attention heads). Similarly, a learnable modality embedding $u_m \in \mathbb{R}^d$ identifies the source of each token, improving robustness to partial observations. The full token sequence is constructed by concatenating all modality embeddings:
+\begin{equation}
+Z_0 = \Big[\, E_1 + P^{(1)}_{\text{pos}} + \mathbf{1} u_1^\top \,;\, E_2 + P^{(2)}_{\text{pos}} + \mathbf{1} u_2^\top \,;\, \ldots \,;\, E_M + P^{(M)}_{\text{pos}} + \mathbf{1} u_M^\top \,\Big] \in \mathbb{R}^{N \times d},
+\end{equation}
+where $N = \sum_{m=1}^{M} N_m$ is the total token count and $\mathbf{1}$ is a ones vector used to broadcast $u_m$ across all tokens of modality $m$. Optionally, a learnable summary token $z_{\text{cls}}$ can be prepended for global pooling.
+
+When a modality is missing for a particular sample, its token block is either (a) replaced by a learned ``missing'' marker token repeated $N_m$ times, or (b) dropped entirely during patchification. During training, modality dropout (randomly zeroing out entire modality blocks with probability $p_{\text{dropout}}$) forces the encoder to rely on cross-modal information, improving robustness to incomplete observations in deployment.
+
+\section*{Transformer Encoder and Self-Attention}
+
+The encoder is a stack of $L$ pre-norm transformer blocks. For each layer $\ell = 1, \ldots, L$:
+\begin{align}
+Z'_{\ell} &= \text{MSA}(\text{LN}(Z_{\ell-1})) + Z_{\ell-1},\\
+Z_{\ell} &= \text{MLP}(\text{LN}(Z'_{\ell})) + Z'_{\ell},
+\end{align}
+where $\text{LN}$ is layer normalization, $\text{MSA}$ is multi-head self-attention, and $\text{Multilayer Perceptron}$ is a two-layer feed-forward network with hidden dimension $4d$. Multi-head attention with $h$ heads and per-head dimension $d_k = d/h$ is computed as:
+\begin{align}
+\text{MSA}(Z) &= \text{Concat}(\text{head}_1, \ldots, \text{head}_h) W^O,\\
+\text{head}_i &= \text{Softmax}\left(\frac{Q_i K_i^\top}{\sqrt{d_k}} + B_i\right) V_i,
+\end{align}
+where $Q_i = Z W^Q_i$, $K_i = Z W^K_i$, $V_i = Z W^V_i$ are query, key, and value projections, and $B_i \in \mathbb{R}^{N \times N}$ is an optional relative position bias. This structure allows any token (whether chromatographic, spectral, SEM, or EDX) to attend to any other token with learned weights, enabling automatic discovery of cross-modal dependencies such as time spectrum coupling or morphology composition signal correspondence.
+
+Practical considerations include: (1) \emph{Attention biasing}: relative position bias can be added to encourage locality (e.g., high attention within nearby time windows) while still allowing long-range interactions; (2) \emph{Scaling strategies}: when token counts are very large (e.g., high-resolution SEM/EDX), hierarchical or windowed transformers (e.g., Swin-style) can reduce complexity; (3) \emph{Initialization}: Weight initialization (e.g., Xavier uniform) is critical for transformer stability.
+
+\section*{Decoder Heads (Task-Specific Reconstruction)}
+
+The latent sequence $Z_L \in \mathbb{R}^{N \times d}$ from the final encoder layer feeds into task-specific decoder heads. Each head $g_\phi^{(k)}$ maps $Z_L$ to an output $\hat{Y}^{(k)}$ that matches the shape and semantics of the target. Four head designs are considered:
+
+\paragraph{Denoising head.} Inverts patchification to reconstruct a clean chromatogram $\hat{X}_{\text{chrom}} \in \mathbb{R}^{T \times I}$ from a corrupted input. For a 1D time sequence, the head can (a) apply a transformer decoder (self-attention over latent tokens + cross-attention to input tokens) followed by unpatchification, or (b) use a lightweight CNN upsampler. For a 2D chromatogram grid, transposed convolutions (stride 2, kernel 4) with skip connections from intermediate encoder layers (U-Net style).
+
+\paragraph{Deconvolution head.} Separates overlapping peaks. One approach predicts a set of component chromatograms $\{\hat{C}_j(t)\}_{j=1}^{J}$ (each in $\mathbb{R}^T$), which are summed to reconstruct the observed signal. Alternatively, the head can output parameters of a structured mixture (e.g., a non-negative coefficient matrix $\alpha \in \mathbb{R}^{T \times J}_{\geq 0}$ and basis shapes $\beta \in \mathbb{R}^{T \times J}$), enabling interpretability and physical constraints. A sparse regularizer (e.g., $L_1$ on $\alpha$) encourages sparse representations.
+
+\paragraph{Alignment head.} Predicts a smooth warping function $w : [0,T] \to [0,T]$ or a discrete displacement field to synchronize runs to a reference time axis. The head outputs $\hat{w} \in \mathbb{R}^T$ (one displacement per time point), which is used in a differentiable spatial transformer module to resample the input chromatogram. Monotonicity and smoothness are enforced via regularizers on the output (e.g., cumulative sum to ensure monotonicity, TV penalty for smoothness).
+
+\paragraph{Cross-modal reconstruction.} Predicts a representation of SEM/EDX data from chromatographic inputs (or vice versa). For high-dimensional targets (e.g., full SEM images), predicting low-dimensional summaries (e.g., learned embeddings, or a segmentation mask) is more tractable than full-resolution images. Cross-modal reconstruction serves as a proxy task that encourages the latent space to encode shared factors (e.g., morphology, composition) relevant across modalities.
+
+\section*{Multi-Task Training Objective}
+
+We combine reconstruction, contrastive alignment, and structural regularization into a unified loss:
+\begin{equation}
+\mathcal{L}_{\text{total}} = 
+\lambda_{\text{recon}} \mathcal{L}_{\text{recon}} + 
+\lambda_{\text{contrast}} \mathcal{L}_{\text{contrast}} + 
+\lambda_{\text{struct}} \mathcal{L}_{\text{struct}}.
+\end{equation}
+
+\paragraph{Reconstruction loss.} Combines $L_1$ for pixel-wise fidelity and perceptual loss for structural preservation:
+\begin{equation}
+\mathcal{L}_{\text{recon}} = \|Y - \hat{Y}\|_1 + \lambda_{\text{perc}} \sum_{j=1}^{J} \|\phi_j(Y) - \phi_j(\hat{Y})\|_2^2,
+\end{equation}
+where $\phi_j(\cdot)$ extracts features from a pre-trained backbone at layer $j$. The perceptual component helps preserve signal structure beyond pixel-level matching.
+
+\paragraph{Contrastive loss (cross-modal alignment).} Encourages the latent space to align matched modalities. Modality-level embeddings are obtained via pooling (e.g., mean of tokens for each modality, or the $z_{\text{cls}}$ token if used separately per modality). An Information Noise-Contrastive Estimation objective aligns embeddings from paired modalities:
+\begin{equation}
+\mathcal{L}_{\text{contrast}} = -\log \frac{\exp(\text{sim}(z_i^{(a)}, z_i^{(b)}) / \tau)}{\sum_{j=1}^{B} \exp(\text{sim}(z_i^{(a)}, z_j^{(b)}) / \tau) + \epsilon},
+\end{equation}
+where $\text{sim}(u, v) = u^\top v / (\|u\|_2 \|v\|_2)$ is cosine similarity, $\tau$ is temperature (typically $0.07$), $B$ is batch size, and $\epsilon$ is a small numerical stability constant. This ensures that representations from the same sample (across modalities) are close, while representations from different samples are separated.
+
+\paragraph{Structural regularizers.} Domain constraints are encoded as penalties. For chromatographic outputs: non-negativity ($X \geq 0$) is enforced via a penalty or masking; smoothness of baseline/warping is enforced via total variation (TV) or Laplacian penalties; deconvolution sparsity is enforced via $L_1$ on coefficients; alignment warps are constrained to be monotonic (strictly increasing). These regularizers are combined into $\mathcal{L}_{\text{struct}}$.
+
+\section*{Optimization and Training Dynamics}
+
+An AdamW with weight decay $\lambda = 0.05$ and learning-rate cosine annealing with warm-up (e.g., linear ramp for 1000 steps), $T_0 = 10$ epoch restarts, $\eta_{\max} = 10^{-4}$, and $\eta_{\min} = 10^{-6}$. Batch size is 32/64 with gradient accumulation. Regularization techniques will include:
+\begin{itemize}
+\item \textit{Attention dropout}: $p = 0.1$ in all attention layers.
+\item \textit{Stochastic depth}: $p = 0.1$ to $0.3$ linearly scaled with layer depth, randomly dropping entire residual paths.
+\item \textit{Modality dropout}: $p_{\text{modality}} = 0.1$ to $0.2$, randomly zeroing modality blocks to train robustness to missingness.
+\item \textit{Dropout on patch embeddings}: $p = 0.05$ to reduce overfitting to specific patches.
+\end{itemize}
+
+
+\section*{Data Preprocessing and Alignment}
+
+For chromatographic signals: (1) baseline removal (rolling-ball filter with radius $r = 50$ pixels), (2) smoothing (Savitzky Golay with window 11, order 3), (3) normalization (z-score: $(X - \mu) / \sigma$ or robust z-score using median and IQR). For imaging (SEM/EDX): intensity normalization, optional denoising, and resampling to a consistent pixel grid. For spectra: resampling to a common wavelength grid and intensity normalization.
+
+Multimodal alignment uses Scale-Invariant Feature Transform matching for coarse registration (between SEM and EDX), refined with optical flow for sub-pixel accuracy. Temporal synchronization between chromatography and imaging relies on sample metadata and peak retention-time markers rather than forcing a direct spatial mapping.
+
+\section*{Evaluation Metrics}
+
+Reconstruction quality is quantified by MAE and MSE. For image-like outputs, Peak Signal-to-Noise Ratio and Structural Similarity Index are descriptive. Peak detection is reported as precision, recall, and $F_1$ score. Alignment quality is measured as relative standard deviation (RSD) of retention times across aligned replicates. Cross-modal consistency uses Pearson correlation and contrastive alignment score (CAS) defined as the mean cosine similarity of paired modality embeddings within a batch. Clustering quality (when embeddings are used for grouping) is assessed with silhouette score. To avoid train-test leakage, data splits must be grouped by station, instrument, or time window so that correlated samples (replicates, near-duplicates, same-source runs) do not span train and test partitions.
+
+% \section*{Practical Considerations and Limitations}
+
+% Transformers require large datasets (typically $> 10^4$ samples) for effective training; smaller cohorts benefit from self-supervised pretraining and or careful regularization. Compute and memory demands can be substantial (e.g., ViT-Huge requires $\sim 12$ GB GPU memory); hierarchical encoders or token pruning mitigate this. While attention maps offer qualitative insights into token interactions, they are not causal explanations; structured decoders (e.g., explicit basis functions in deconvolution) and ablation studies are needed for interpretation. Systematic missing modalities (e.g., SEM/EDX only for subsets) should be explicitly modeled via masking and modality dropout to avoid dataset bias.
+
+\end{document}
